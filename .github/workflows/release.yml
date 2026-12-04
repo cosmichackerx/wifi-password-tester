@@ -1,0 +1,176 @@
+name: Release Windows Installer & Binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and update (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Determine release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $tag = "${{ inputs.tag }}"
+          } else {
+            $tag = $env:GITHUB_REF_NAME
+          }
+          $ver = $tag.TrimStart('v')
+          if ($ver -notmatch '^\d+\.\d+\.\d+') { $ver = '1.0.0' }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Ensure WiX Toolset v3 is on PATH
+        shell: pwsh
+        run: |
+          $wixBin = $null
+          if (Get-Command candle.exe -ErrorAction SilentlyContinue) {
+            $wixBin = Split-Path (Get-Command candle.exe).Source
+          } elseif ($env:WIX -and (Test-Path (Join-Path $env:WIX "bin\candle.exe"))) {
+            $wixBin = Join-Path $env:WIX "bin"
+          } else {
+            $candidate = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*\bin" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($candidate) { $wixBin = $candidate.FullName }
+          }
+          if (-not $wixBin) {
+            Write-Host "WiX not found pre-installed; downloading wix314-binaries.zip..."
+            $wixDir = Join-Path $env:RUNNER_TEMP "wix314"
+            New-Item -ItemType Directory -Force -Path $wixDir | Out-Null
+            $wixZip = Join-Path $env:RUNNER_TEMP "wix314.zip"
+            Invoke-WebRequest -Uri "https://github.com/wixtoolset/wix3/releases/download/wix314rtm/wix314-binaries.zip" -OutFile $wixZip
+            Expand-Archive -Path $wixZip -DestinationPath $wixDir -Force
+            $wixBin = $wixDir
+          }
+          Write-Host "Using WiX at: $wixBin"
+          $wixBin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Verify WiX
+        shell: pwsh
+        run: |
+          candle.exe -? | Select-Object -First 2
+          light.exe -? | Select-Object -First 2
+
+      - name: Compile Java 8 JAR
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build/classes, build/input, release-assets | Out-Null
+          $files = (Get-ChildItem -Recurse src/main/java/*.java).FullName
+          javac --release 8 -encoding UTF-8 -d build/classes $files
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          jar cfm release-assets/WiFiTester.jar manifest.txt -C build/classes .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item release-assets/WiFiTester.jar build/input/WiFiTester.jar
+
+      - name: Build Portable Windows App Image & ZIP
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          jpackage --type app-image `
+            --name WiFiTester `
+            --app-version $ver `
+            --vendor "cosmichackerx" `
+            --input build/input `
+            --main-jar WiFiTester.jar `
+            --main-class com.wifitester.Main `
+            --icon WiFiTester.ico `
+            --add-modules java.base,java.desktop,java.prefs `
+            --dest build/dist-portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item wordlist.txt build/dist-portable/WiFiTester/wordlist.txt
+          Copy-Item LICENSE build/dist-portable/WiFiTester/LICENSE
+          Compress-Archive -Path build/dist-portable/WiFiTester `
+            -DestinationPath "release-assets/WiFiTester-$ver-win.zip" `
+            -CompressionLevel Optimal
+
+      - name: Build Windows Installer (.exe)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          jpackage --type exe `
+            --name WiFiTester `
+            --app-version $ver `
+            --vendor "cosmichackerx" `
+            --description "Ethical Windows Wi-Fi Password Tester & Security Auditor GUI" `
+            --license-file LICENSE `
+            --input build/input `
+            --main-jar WiFiTester.jar `
+            --main-class com.wifitester.Main `
+            --icon WiFiTester.ico `
+            --add-modules java.base,java.desktop,java.prefs `
+            --win-dir-chooser `
+            --win-menu `
+            --win-menu-group "WiFi Password Tester" `
+            --win-shortcut `
+            --win-shortcut-prompt `
+            --win-per-user-install `
+            --win-upgrade-uuid "8f3c6a2e-9b41-4d7c-a125-3c8e4d7b2f90" `
+            --dest release-assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem release-assets | Select-Object Name, Length
+
+      - name: Generate Release Notes & Publish Assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $hashLines = Get-ChildItem release-assets -File | Sort-Object Name | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          }
+          $lines = @(
+            "## WiFi Password Tester $tag",
+            "",
+            "Zero-dependency Java Swing desktop tool for **ethical, authorized** Wi-Fi security auditing on Windows.",
+            "",
+            "### Downloads",
+            "- **``WiFiTester-$ver.exe``** — Windows Installer (bundles minimal Java runtime, creates Start Menu & Desktop shortcuts, no Java required)",
+            "- **``WiFiTester-$ver-win.zip``** — Portable Windows archive (extract and run ``WiFiTester.exe``, no Java required)",
+            "- **``WiFiTester.jar``** — Standalone executable JAR (requires Java 8+)",
+            "",
+            "### Highlights",
+            "- **4 Attack Modes:** Dictionary, Dictionary + Rules (mutations, leetspeak, suffixes), Brute Force, and Mask / Pattern (``?d``, ``?l``, ``?u``, ``?s``, ``?a``)",
+            "- **3 Algorithms:** Sequential, Smart (WPA-aware length/duplicate filtering), and Common-first",
+            "- **Live Wi-Fi Radar, Connection Dashboard & Saved Profiles**",
+            "- **Built-in Excel (``.xlsx``) Export**, System/Light/Dark themes, and 8 languages",
+            "",
+            "### SHA-256 Checksums",
+            '```text'
+          ) + $hashLines + @('```')
+          Set-Content -Path build/notes.md -Value $lines -Encoding utf8
+
+          gh release view $tag --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag release-assets/* --clobber --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --title "WiFi Password Tester $tag" --notes-file build/notes.md --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $tag release-assets/* --title "WiFi Password Tester $tag" --notes-file build/notes.md --repo "${{ github.repository }}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

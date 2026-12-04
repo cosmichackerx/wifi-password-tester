@@ -33,11 +33,15 @@ Most Windows Wi-Fi security tools are either CLI-only scripts or require heavy L
 
 ## Quick Start (Windows)
 
-### Option 1 — Portable Windows App (No Java Required)
+### Option 1 — Windows Installer (`.exe`, No Java Required)
+1. Download `WiFiTester-1.0.0.exe` from the [**Latest Release**](https://github.com/cosmichackerx/wifi-password-tester/releases/latest).
+2. Run the installer to add Start Menu / Desktop shortcuts and launch **WiFi Password Tester**.
+
+### Option 2 — Portable Windows App (`.zip`, No Java Required)
 1. Download `WiFiTester-1.0.0-win.zip` from the [**Latest Release**](https://github.com/cosmichackerx/wifi-password-tester/releases/latest).
 2. Extract the archive and run `WiFiTester.exe`.
 
-### Option 2 — Standalone JAR (Requires Java 8+)
+### Option 3 — Standalone JAR (Requires Java 8+)
 1. Download `WiFiTester.jar` from the [**Latest Release**](https://github.com/cosmichackerx/wifi-password-tester/releases/latest).
 2. Double-click `WiFiTester.jar` or run:
    ```powershell

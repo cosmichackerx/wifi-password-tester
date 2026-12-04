@@ -1,0 +1,34 @@
+# Build output
+/out/
+/out2/
+/target/
+/dist/
+/dist-input/
+*.class
+
+# Packaging
+/WiFiTester-app/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+Thumbs.db
+.DS_Store
+
+# App runtime data (local results / generated wordlists)
+found_passwords.csv
+found_passwords.xlsx
+numeric_*.txt
+
+# Build artifacts
+*.jar
+WiFiTester.jar
+
+# Release assets
+*.zip

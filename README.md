@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/logo.png" alt="WiFi Password Tester Logo" width="84" />
+
 # WiFi Password Tester
 
 **A modern Windows GUI tool for ethical Wi-Fi security auditing, password testing, live signal radar, connection diagnostics, and saved profile recovery — built in pure Java Swing with zero external dependencies.**
@@ -12,7 +14,11 @@
 ![Java: 8+](https://img.shields.io/badge/Java-8%2B-ED8B00?style=flat-square)
 ![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-3FC78A?style=flat-square)
 
-[Download Latest Release](https://github.com/cosmichackerx/wifi-password-tester/releases/latest) · [Features](#-features) · [Attack Modes](#-attack-modes--algorithms) · [Build from Source](#-build-from-source) · [Keyboard Shortcuts](#-keyboard-shortcuts)
+[Download Latest Release](https://github.com/cosmichackerx/wifi-password-tester/releases/latest) · [Screenshots](#-screenshots) · [Features](#-features) · [Attack Modes](#-attack-modes--algorithms) · [Build from Source](#-build-from-source) · [Keyboard Shortcuts](#-keyboard-shortcuts)
+
+<br />
+
+<img src="docs/images/tab-tester.png" alt="WiFi Password Tester — Main Interface (Dark Theme)" width="880" />
 
 </div>
 
@@ -28,6 +34,33 @@ Most Windows Wi-Fi security tools are either CLI-only scripts or require heavy L
 - **No external runtime libraries** — compiles to a tiny standalone JAR (~120 KB) or a portable Windows `.exe` bundle.
 - **Built-in native Excel (`.xlsx`) writer** — logs every recovered key into a styled spreadsheet without Apache POI.
 - **Full multi-language & theme support** — Dark, Light, and System themes across 8 languages (including RTL support for Urdu and Arabic).
+
+---
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Live Wi-Fi Radar</strong><br />
+      <img src="docs/images/tab-radar.png" alt="Live Wi-Fi Radar Tab" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Connection Dashboard &amp; Signal History</strong><br />
+      <img src="docs/images/tab-connection.png" alt="Connection Dashboard Tab" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <strong>Saved Profiles &amp; Password Recovery</strong><br />
+      <img src="docs/images/tab-profiles.png" alt="Saved Profiles Tab" />
+    </td>
+    <td align="center" width="50%">
+      <strong>Light Theme</strong><br />
+      <img src="docs/images/theme-light.png" alt="Light Theme Preview" />
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -55,7 +88,7 @@ Most Windows Wi-Fi security tools are either CLI-only scripts or require heavy L
 | Module | Capabilities |
 | :--- | :--- |
 | **Tester** | Scan nearby Wi-Fi networks, filter SSIDs, run Dictionary / Rules / Brute Force / Mask attacks with live progress, ETA, speed (keys/sec), pause/resume, and real-time activity log |
-| **Radar** | Animated nearby-network radar showing estimated distance (log-distance path-loss model), 2.4 GHz / 5 GHz band, channel, Wi-Fi generation (Legacy / Wi-Fi 4–7), and signal % |
+| **Radar** | Animated nearby-network radar showing estimated distance (log-distance path-loss model), 2.4 GHz / 5 GHz / 6 GHz band, channel, Wi-Fi generation (Legacy / Wi-Fi 4–7), and signal % |
 | **Connection** | Live link telemetry dashboard: active SSID, band, channel, Rx/Tx rates, IP/routing info, gateway ping, and live signal-strength sparkline |
 | **Profiles** | Browse saved Windows Wi-Fi profiles, reveal/copy stored passwords, connect or forget profiles, and clean up leftover test profiles |
 | **Results Export** | Automatically logs verified passwords (one row per network) to `found_passwords.xlsx` using a built-in dependency-free `.xlsx` engine (with legacy `.csv` import support) |
@@ -102,7 +135,7 @@ Most Windows Wi-Fi security tools are either CLI-only scripts or require heavy L
 
 - **OS:** Windows 10 / Windows 11 (uses native `netsh wlan` commands)
 - **Hardware:** Active wireless network adapter with `WLAN AutoConfig` running
-- **Runtime:** Portable `.exe` bundle requires nothing pre-installed; `.jar` requires **Java 8+**
+- **Runtime:** Installer `.exe` and portable `.zip` require nothing pre-installed; `.jar` requires **Java 8+**
 - **To build from source:** JDK 8+ (targets Java 8 bytecode)
 
 ---
